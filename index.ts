@@ -1,5 +1,6 @@
 import { SQL } from "bun";
 import sharp from "sharp";
+import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey } from "./tariffs.ts";
 const token = Bun.env.BOT_TOKEN;
 const webhookUrl = Bun.env.WEBHOOK_URL;
 const webhookSecret = Bun.env.WEBHOOK_SECRET;
@@ -86,13 +87,13 @@ if (token && webhookUrl && webhookSecret) {
   await api("setWebhook", { url: webhookUrl, secret_token: webhookSecret, allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
   await api("setChatMenuButton", { menu_button: { type: "web_app", text: "DOVA", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=7" } } });
 }
-const plans: Record<string, { label: string; rubles: number; stars: number }> = {
-  month: { label: "1 месяц", rubles: 199, stars: 200 },
-  three: { label: "3 месяца", rubles: 499, stars: 500 },
-  six: { label: "6 месяцев", rubles: 899, stars: 900 },
-  year: { label: "12 месяцев", rubles: 1199, stars: 1200 },
-  trial: { label: "Пробный доступ — 5 дней", rubles: 20, stars: 20 }
-};
+const plans: Record<string, { label: string; rubles: number; stars: number; tierId: string; trafficGb: number; months: number }> = Object.fromEntries(
+  DOVA_TARIFFS.flatMap((tier) => tier.trafficOptions.flatMap((traffic) => DOVA_PERIODS.map((period) => {
+    const tariff = getDovaTariff(tier.id, traffic.trafficGb, period.months)!;
+    const key = getDovaPlanKey(tier.id, traffic.trafficGb, period.months);
+    return [key, { label: tier.name + " · " + traffic.trafficGb + " ГБ · " + period.label, rubles: tariff.priceRub, stars: tariff.stars, tierId: tier.id, trafficGb: traffic.trafficGb, months: period.months }];
+  })))
+);
 const mainKeyboard = {
   inline_keyboard: [
     [{ text: "🛒 Оформить подписку", callback_data: "tariffs" }],
@@ -104,16 +105,6 @@ const mainKeyboard = {
   ]
 };
 const inlineBack = { inline_keyboard: [[{ text: "⬅️ Назад", callback_data: "home" }]] };
-const tariffKeyboard = {
-  inline_keyboard: [
-    [{ text: "⚔️ 1 месяц — 199 ₽ / ⭐ 200", callback_data: "buy:month" }],
-    [{ text: "🐉 3 месяца — 499 ₽ / ⭐ 500", callback_data: "buy:three" }],
-    [{ text: "🔥 6 месяцев — 899 ₽ / ⭐ 900", callback_data: "buy:six" }],
-    [{ text: "👑 12 месяцев — 1 199 ₽ / ⭐ 1 200", callback_data: "buy:year" }],
-    [{ text: "🎁 Пробный доступ — 20 ₽ / ⭐ 20", callback_data: "buy:trial" }],
-    [{ text: "⬅️ Назад", callback_data: "home" }]
-  ]
-};
 async function send(chatId: number, text: string, extra: Record<string, unknown> = {}) {
   return api("sendMessage", { chat_id: chatId, text, ...extra });
 }
@@ -161,20 +152,28 @@ async function showCabinet(chatId: number, userId: number, firstName = "") {
   if (fileId) console.log("DOVA_BANNER_FILE_ID=" + fileId);
 }
 async function showTariffs(chatId: number) {
-  await send(chatId, "💎 <b>ТАРИФЫ DOVA VPN</b>\n\n⚔️ 1 месяц — <b>199 ₽ / ⭐ 200</b>\n🐉 3 месяца — <b>499 ₽ / ⭐ 500</b>\n🔥 6 месяцев — <b>899 ₽ / ⭐ 900</b>\n👑 12 месяцев — <b>1 199 ₽ / ⭐ 1 200</b>\n🎁 Пробный доступ — 5 дней — <b>20 ₽ / ⭐ 20</b>\n\nВыбери тариф. Оплата проходит в Telegram Stars.", { parse_mode: "HTML", reply_markup: tariffKeyboard });
+  const lines = DOVA_TARIFFS.map((tier) => "🐉 <b>" + tier.name + "</b> — " + tier.description).join("\n");
+  const keyboard = { inline_keyboard: [...DOVA_TARIFFS.map((tier) => [{ text: tier.name, callback_data: "tier:" + tier.id }]), [{ text: "⬅️ Назад", callback_data: "home" }]] };
+  await send(chatId, "💎 <b>ТАРИФЫ DOVA VPN</b>\n\n" + lines + "\n\nВыбери уровень подписки, затем объём трафика и срок.\n\n⭐ 1 ₽ = 1 Star.", { parse_mode: "HTML", reply_markup: keyboard });
+}
+async function showTraffic(chatId: number, tierId: string) {
+  const tier = DOVA_TARIFFS.find((item) => item.id === tierId); if (!tier) return showTariffs(chatId);
+  const keyboard = [...tier.trafficOptions.map((option) => [{ text: option.trafficGb + " ГБ", callback_data: "traffic:" + tier.id + ":" + option.trafficGb }]), [{ text: "⬅️ К уровням", callback_data: "tariffs" }]];
+  await send(chatId, "🐉 <b>" + tier.name + "</b>\n\nВыбери месячный объём трафика:", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
+}
+async function showPeriods(chatId: number, tierId: string, trafficGb: number) {
+  const tier = DOVA_TARIFFS.find((item) => item.id === tierId); const traffic = tier?.trafficOptions.find((item) => item.trafficGb === trafficGb);
+  if (!tier || !traffic) return showTariffs(chatId);
+  const keyboard = DOVA_PERIODS.map((period) => { const tariff = getDovaTariff(tierId, trafficGb, period.months)!; return [{ text: period.label + " · " + tariff.priceRub.toLocaleString("ru-RU") + " ₽ / ⭐ " + tariff.stars.toLocaleString("ru-RU"), callback_data: "period:" + tierId + ":" + trafficGb + ":" + period.months }]; });
+  keyboard.push([{ text: "⬅️ К объёму трафика", callback_data: "tier:" + tierId }]);
+  await send(chatId, "📦 <b>" + tier.name + " · " + trafficGb + " ГБ</b>\n\nВыбери срок подписки. Цена в Stars равна цене в рублях.", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
 }
 async function showPaymentPreview(chatId: number, planKey: string) {
-  const plan = plans[planKey];
-  if (!plan) return;
-  const title = plan.label.toUpperCase();
-  const caption = "🐉 <b>DOVA VPN</b>\n━━━━━━━━━━━━━━\n💎 <b>ВЫБРАННЫЙ ТАРИФ</b>\n\n⚔️ <b>" + title + "</b>\n\n💳 Цена: <b>" + plan.rubles.toLocaleString("ru-RU") + " ₽</b>\n⭐ К оплате: <b>" + plan.stars.toLocaleString("ru-RU") + " Stars</b>\n\n🔒 Оплата проходит безопасно через Telegram.\n\n<i>Нажми кнопку ниже, чтобы перейти к оплате.</i>";
-  await sendPhotoOrText(chatId, bannerUrl, caption, {
-    parse_mode: "HTML",
-    reply_markup: { inline_keyboard: [
-      [{ text: "⭐ Перейти к оплате · " + plan.stars.toLocaleString("ru-RU"), callback_data: "pay:" + planKey }],
-      [{ text: "⬅️ Назад к тарифам", callback_data: "tariffs" }]
-    ]}
-  });
+  const parts = planKey.split(":"); const tierId = parts[0], trafficGb = Number(parts[1]), months = Number(parts[2]);
+  const tariff = getDovaTariff(tierId, trafficGb, months); if (!tariff) return showTariffs(chatId);
+  const title = tariff.tier.name + " · " + tariff.trafficGb + " ГБ · " + DOVA_PERIODS.find((period) => period.months === tariff.months)?.label;
+  const caption = "🐉 <b>DOVA VPN</b>\n━━━━━━━━━━━━━━\n💎 <b>ВЫБРАННЫЙ ТАРИФ</b>\n\n⚔️ <b>" + title + "</b>\n\n📦 Трафик: <b>" + tariff.trafficGb + " ГБ в месяц</b>\n💳 Цена: <b>" + tariff.priceRub.toLocaleString("ru-RU") + " ₽</b>\n⭐ К оплате: <b>" + tariff.stars.toLocaleString("ru-RU") + " Stars</b>\n\n<i>1 ₽ = 1 Star. Оплата станет доступна после подключения VPN-сервера.</i>";
+  await sendPhotoOrText(chatId, bannerUrl, caption, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "⏳ Оплата скоро появится", callback_data: "payment_unavailable" }], [{ text: "⬅️ Изменить срок", callback_data: "periods:" + tierId + ":" + trafficGb }]] } });
 }
 async function createInvoice(chatId: number, userId: number, planKey: string) {
   const plan = plans[planKey];
