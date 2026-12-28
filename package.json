@@ -1,0 +1,10 @@
+{
+  "name": "dova-vpn-bot",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "start": "bun run server.ts"
+  }
+}
