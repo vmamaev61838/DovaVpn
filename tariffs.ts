@@ -21,9 +21,7 @@ export const DOVA_PERIODS: Array<{ months: DovaPeriodMonths; label: string }> = 
 ];
 
 /**
- * Approved DOVA VPN traffic and RUB price grid.
- * Telegram Stars amounts are intentionally not inferred from RUB prices:
- * they must be explicitly configured before enabling Stars checkout.
+ * DOVA VPN traffic and RUB price grid. Confirmed pricing rule: 1 RUB = 1 Telegram Star.
  */
 export const DOVA_TARIFFS: DovaTier[] = [
   {
@@ -61,7 +59,7 @@ export function getDovaTariff(tierId: string, trafficGb: number, months: number)
   const traffic = tier?.trafficOptions.find((item) => item.trafficGb === trafficGb);
   if (!tier || !traffic || !DOVA_PERIODS.some((period) => period.months === months)) return null;
   const priceRub = traffic.pricesRub[months as DovaPeriodMonths];
-  return { tier, trafficGb, months: months as DovaPeriodMonths, priceRub };
+  return { tier, trafficGb, months: months as DovaPeriodMonths, priceRub, stars: priceRub };
 }
 
 export function getDovaPlanKey(tierId: string, trafficGb: number, months: number) {
