@@ -5,7 +5,8 @@
   "type": "module",
   "packageManager": "bun@1.4.4",
   "scripts": {
-    "start": "bun run server.ts"
+    "start": "bun run server.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "sharp": "^0.34.5"
