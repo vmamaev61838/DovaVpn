@@ -1,6 +1,6 @@
 import { SQL } from "bun";
 import sharp from "sharp";
-import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey } from "./tariffs.ts";
+import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey, calculateDovaPrice } from "./tariffs.ts";
 const token = Bun.env.BOT_TOKEN;
 const webhookUrl = Bun.env.WEBHOOK_URL;
 const webhookSecret = Bun.env.WEBHOOK_SECRET;
@@ -211,12 +211,14 @@ async function createInvoice(chatId: number, userId: number, planKey: string) {
       referralDiscountUsed = true;
     }
   }
-  const stars = Math.max(1, Math.round(plan.stars * (100 - discountPercent) / 100));
+  const discountedPrice = calculateDovaPrice(plan.rubles, discountPercent);
+  const rubles = discountedPrice.rubles;
+  const stars = discountedPrice.stars;
   const id = crypto.randomUUID();
   const payload = "dova:" + id;
   await db`INSERT INTO dova_orders
     (id, telegram_user_id, chat_id, plan, tier_id, traffic_gb, duration_months, rubles, stars, original_stars, payment_method, invoice_payload, status, promo_code, discount_percent, referral_discount_used, invitee_referral_discount_used)
-    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.tierId}, ${plan.trafficGb}, ${plan.months}, ${plan.rubles}, ${stars}, ${plan.stars}, 'telegram_stars', ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
+    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.tierId}, ${plan.trafficGb}, ${plan.months}, ${rubles}, ${stars}, ${plan.stars}, 'telegram_stars', ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
   try {
     await api("sendInvoice", {
       chat_id: chatId,
