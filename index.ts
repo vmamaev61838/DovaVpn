@@ -168,7 +168,7 @@ async function showTraffic(chatId: number, tierId: string) {
   const tier = DOVA_TARIFFS.find((item) => item.id === tierId); if (!tier) return showTariffs(chatId);
   const icon = ({guard:"🛡️",jarl:"👑",dovahkiin:"🐉"} as Record<string,string>)[tier.id] || "⚔️";
   const keyboard = [...tier.trafficOptions.map((option) => { const price = option.pricesRub[1]; return [{ text: "📦 " + option.trafficGb + " ГБ · " + price.toLocaleString("ru-RU") + " ₽ / ⭐ " + price.toLocaleString("ru-RU"), callback_data: "traffic:" + tier.id + ":" + option.trafficGb }]; }), [{ text: "⬅️ К уровням", callback_data: "tariffs" }]];
-  await send(chatId, icon + " <b>" + tier.name + "</b>\n<i>" + tier.description + "</i>\n\nВыбери ежемесячный объём трафика.\n<small>Цена на кнопках указана за 1 месяц.</small>", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
+  await send(chatId, icon + " <b>" + tier.name + "</b>\n<i>" + tier.description + "</i>\n\nВыбери ежемесячный объём трафика.\n<small><i>Цена на кнопках указана за 1 месяц.</i>", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
 }
 async function showPeriods(chatId: number, tierId: string, trafficGb: number) {
   const tier = DOVA_TARIFFS.find((item) => item.id === tierId); const traffic = tier?.trafficOptions.find((item) => item.trafficGb === trafficGb);
