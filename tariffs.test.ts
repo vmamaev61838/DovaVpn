@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey } from "./tariffs.ts";
+import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey, calculateDovaPrice } from "./tariffs.ts";
 
 describe("DOVA tariff catalog", () => {
   for (const tier of DOVA_TARIFFS) {
@@ -14,6 +14,12 @@ describe("DOVA tariff catalog", () => {
       }
     }
   }
+
+  test("discounts preserve the 1:1 RUB-to-Stars rule", () => {
+    expect(calculateDovaPrice(100, 0)).toEqual({ rubles: 100, stars: 100 });
+    expect(calculateDovaPrice(100, 10)).toEqual({ rubles: 90, stars: 90 });
+    expect(calculateDovaPrice(250, 10)).toEqual({ rubles: 225, stars: 225 });
+  });
 
   test("rejects unknown tier, traffic or term", () => {
     expect(getDovaTariff("unknown", 100, 1)).toBeNull();
