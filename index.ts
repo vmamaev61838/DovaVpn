@@ -115,12 +115,17 @@ const tariffKeyboard = {
 async function send(chatId: number, text: string, extra: Record<string, unknown> = {}) {
   return api("sendMessage", { chat_id: chatId, text, ...extra });
 }
+async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}) {
+  try {
+    return await api("sendPhoto", { chat_id: chatId, photo, caption, ...extra });
+  } catch (error) {
+    console.error("Telegram sendPhoto failed; falling back to text message", error);
+    return api("sendMessage", { chat_id: chatId, text: caption, ...extra });
+  }
+}
 async function showCabinet(chatId: number, userId: number, firstName = "") {
   const caption = "👤 <b>Ваш ID:</b> <code>" + userId + "</code>\n💰 <b>Баланс:</b> 0 ₽\n\n<b>Статус:</b> Нет активной подписки ❌";
-  const result = await api("sendPhoto", {
-    chat_id: chatId,
-    photo: bannerUrl,
-    caption,
+  const result = await sendPhotoOrText(chatId, bannerUrl, caption, {
     parse_mode: "HTML",
     reply_markup: mainKeyboard
   });
@@ -138,10 +143,7 @@ async function showPaymentPreview(chatId: number, planKey: string) {
   if (!plan) return;
   const title = plan.label.toUpperCase();
   const caption = "🐉 <b>DOVA VPN</b>\n━━━━━━━━━━━━━━\n💎 <b>ВЫБРАННЫЙ ТАРИФ</b>\n\n⚔️ <b>" + title + "</b>\n\n💳 Цена: <b>" + plan.rubles.toLocaleString("ru-RU") + " ₽</b>\n⭐ К оплате: <b>" + plan.stars.toLocaleString("ru-RU") + " Stars</b>\n\n🔒 Оплата проходит безопасно через Telegram.\n\n<i>Нажми кнопку ниже, чтобы перейти к оплате.</i>";
-  await api("sendPhoto", {
-    chat_id: chatId,
-    photo: bannerUrl,
-    caption,
+  await sendPhotoOrText(chatId, bannerUrl, caption, {
     parse_mode: "HTML",
     reply_markup: { inline_keyboard: [
       [{ text: "⭐ Перейти к оплате · " + plan.stars.toLocaleString("ru-RU"), callback_data: "pay:" + planKey }],
