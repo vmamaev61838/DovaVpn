@@ -68,6 +68,30 @@ export function getDovaPlanKey(tierId: string, trafficGb: number, months: number
   return `${tierId}:${trafficGb}:${months}`;
 }
 
+export interface DovaTrial {
+  tierId: DovaTierId;
+  trafficGb: number;
+  durationDays: 10;
+  priceRub: number;
+  stars: number;
+}
+
+export const DOVA_TRIALS: DovaTrial[] = [
+  { tierId: "guard", trafficGb: 50, durationDays: 10, priceRub: 50, stars: 50 },
+  { tierId: "jarl", trafficGb: 125, durationDays: 10, priceRub: 125, stars: 125 },
+  { tierId: "dovahkiin", trafficGb: 250, durationDays: 10, priceRub: 250, stars: 250 },
+];
+
+export function getDovaTrial(tierId: string) {
+  const trial = DOVA_TRIALS.find((item) => item.tierId === tierId);
+  const tier = DOVA_TARIFFS.find((item) => item.id === tierId);
+  return trial && tier ? { ...trial, tier } : null;
+}
+
+export function getDovaTrialPlanKey(tierId: string) {
+  return `trial:${tierId}`;
+}
+
 export function calculateDovaPrice(priceRub: number, discountPercent = 0) {
   const discount = Math.min(100, Math.max(0, Math.trunc(discountPercent)));
   const amount = Math.max(1, Math.round(priceRub * (100 - discount) / 100));
