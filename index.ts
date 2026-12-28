@@ -1,6 +1,6 @@
 import { SQL } from "bun";
 import sharp from "sharp";
-import { DOVA_TARIFFS, DOVA_PERIODS, getDovaTariff, getDovaPlanKey, calculateDovaPrice } from "./tariffs.ts";
+import { DOVA_TARIFFS, DOVA_PERIODS, DOVA_TRIALS, getDovaTariff, getDovaPlanKey, getDovaTrial, getDovaTrialPlanKey, calculateDovaPrice } from "./tariffs.ts";
 const token = Bun.env.BOT_TOKEN;
 const webhookUrl = Bun.env.WEBHOOK_URL;
 const webhookSecret = Bun.env.WEBHOOK_SECRET;
@@ -68,6 +68,7 @@ await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS invitee_referral_disco
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS tier_id TEXT`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS traffic_gb INTEGER`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS duration_months INTEGER`;
+await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS duration_days INTEGER`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'telegram_stars'`;
 await db`ALTER TABLE dova_referrals ADD COLUMN IF NOT EXISTS invitee_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
 const bannerUrl = Bun.env.DOVA_BANNER_URL || "https://d2jqrm6oza8nb6.cloudfront.net/datasets/3dd41085-8b1e-41c3-9f78-06a59edf246a.png";
@@ -91,13 +92,18 @@ if (token && webhookUrl && webhookSecret) {
   await api("setWebhook", { url: webhookUrl, secret_token: webhookSecret, allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
   await api("setChatMenuButton", { menu_button: { type: "web_app", text: "DOVA", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=7" } } });
 }
-const plans: Record<string, { label: string; rubles: number; stars: number; tierId: string; trafficGb: number; months: number }> = Object.fromEntries(
-  DOVA_TARIFFS.flatMap((tier) => tier.trafficOptions.flatMap((traffic) => DOVA_PERIODS.map((period) => {
+type DovaOrderPlan = { label: string; rubles: number; stars: number; tierId: string; trafficGb: number; months: number | null; durationDays: number | null; isTrial: boolean };
+const plans: Record<string, DovaOrderPlan> = Object.fromEntries([
+  ...DOVA_TARIFFS.flatMap((tier) => tier.trafficOptions.flatMap((traffic) => DOVA_PERIODS.map((period) => {
     const tariff = getDovaTariff(tier.id, traffic.trafficGb, period.months)!;
     const key = getDovaPlanKey(tier.id, traffic.trafficGb, period.months);
-    return [key, { label: tier.name + " · " + traffic.trafficGb + " ГБ · " + period.label, rubles: tariff.priceRub, stars: tariff.stars, tierId: tier.id, trafficGb: traffic.trafficGb, months: period.months }];
-  })))
-);
+    return [key, { label: tier.name + " · " + traffic.trafficGb + " ГБ · " + period.label, rubles: tariff.priceRub, stars: tariff.stars, tierId: tier.id, trafficGb: traffic.trafficGb, months: period.months, durationDays: null, isTrial: false }];
+  }))),
+  ...DOVA_TRIALS.map((trial) => {
+    const tier = DOVA_TARIFFS.find((item) => item.id === trial.tierId)!;
+    return [getDovaTrialPlanKey(trial.tierId), { label: tier.name + " · пробный период · " + trial.durationDays + " дней", rubles: trial.priceRub, stars: trial.stars, tierId: trial.tierId, trafficGb: trial.trafficGb, months: null, durationDays: trial.durationDays, isTrial: true }];
+  })
+]);
 const mainKeyboard = {
   inline_keyboard: [
     [{ text: "🛒 Оформить подписку", callback_data: "tariffs" }],
@@ -167,8 +173,18 @@ async function showTariffs(chatId: number) {
 async function showTraffic(chatId: number, tierId: string) {
   const tier = DOVA_TARIFFS.find((item) => item.id === tierId); if (!tier) return showTariffs(chatId);
   const icon = ({guard:"🛡️",jarl:"👑",dovahkiin:"🐉"} as Record<string,string>)[tier.id] || "⚔️";
-  const keyboard = [...tier.trafficOptions.map((option) => { const price = option.pricesRub[1]; return [{ text: "📦 " + option.trafficGb + " ГБ · " + price.toLocaleString("ru-RU") + " ₽ / ⭐ " + price.toLocaleString("ru-RU"), callback_data: "traffic:" + tier.id + ":" + option.trafficGb }]; }), [{ text: "⬅️ К уровням", callback_data: "tariffs" }]];
-  await send(chatId, icon + " <b>" + tier.name + "</b>\n<i>" + tier.description + "</i>\n\nВыбери ежемесячный объём трафика.\n<small><i>Цена на кнопках указана за 1 месяц.</i>", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
+  const trial = getDovaTrial(tierId)!;
+  const keyboard = [
+    ...tier.trafficOptions.map((option) => { const price = option.pricesRub[1]; return [{ text: "📦 " + option.trafficGb + " ГБ · " + price.toLocaleString("ru-RU") + " ₽ / ⭐ " + price.toLocaleString("ru-RU"), callback_data: "traffic:" + tier.id + ":" + option.trafficGb }]; }),
+    [{ text: "🎁 Пробный период · 10 дней · " + trial.trafficGb + " ГБ · " + trial.priceRub + " ₽ / ⭐ " + trial.stars, callback_data: "trial:" + tier.id }],
+    [{ text: "⬅️ К уровням", callback_data: "tariffs" }]
+  ];
+  await send(chatId, icon + " <b>" + tier.name + "</b>\n<i>" + tier.description + "</i>\n\nВыбери ежемесячный объём трафика или попробуй тариф в течение 10 дней.\n\n<small><i>Обычные цены указаны за 1 месяц. Пробный пакет действует 10 дней и включает отдельный объём трафика.</i></small>", { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
+}
+async function showTrialPreview(chatId: number, tierId: string) {
+  const trial = getDovaTrial(tierId); if (!trial) return showTariffs(chatId);
+  const caption = "🐉 <b>DOVA VPN · ПРОБНЫЙ ПЕРИОД</b>\n━━━━━━━━━━━━━━\n\n" + ({guard:"🛡️",jarl:"👑",dovahkiin:"🐉"} as Record<string,string>)[tierId] + " <b>" + trial.tier.name + "</b>\n\n⏳ Срок действия: <b>" + trial.durationDays + " дней</b>\n📦 Включено трафика: <b>" + trial.trafficGb + " ГБ на весь пробный период</b>\n💳 Стоимость: <b>" + trial.priceRub + " ₽</b>\n⭐ К оплате: <b>" + trial.stars + " Stars</b>\n\n<i>Пробный пакет действует один раз в течение 10 дней после активации. Оплата станет доступна после подключения VPN-сервера.</i>";
+  await sendPhotoOrText(chatId, bannerUrl, caption, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "⏳ Пробная оплата скоро появится", callback_data: "payment_unavailable" }], [{ text: "⬅️ К тарифу", callback_data: "tier:" + tierId }]] } });
 }
 async function showPeriods(chatId: number, tierId: string, trafficGb: number) {
   const tier = DOVA_TARIFFS.find((item) => item.id === tierId); const traffic = tier?.trafficOptions.find((item) => item.trafficGb === trafficGb);
@@ -224,8 +240,8 @@ async function createInvoice(chatId: number, userId: number, planKey: string) {
   const id = crypto.randomUUID();
   const payload = "dova:" + id;
   await db`INSERT INTO dova_orders
-    (id, telegram_user_id, chat_id, plan, tier_id, traffic_gb, duration_months, rubles, stars, original_stars, payment_method, invoice_payload, status, promo_code, discount_percent, referral_discount_used, invitee_referral_discount_used)
-    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.tierId}, ${plan.trafficGb}, ${plan.months}, ${rubles}, ${stars}, ${plan.stars}, 'telegram_stars', ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
+    (id, telegram_user_id, chat_id, plan, tier_id, traffic_gb, duration_months, duration_days, rubles, stars, original_stars, payment_method, invoice_payload, status, promo_code, discount_percent, referral_discount_used, invitee_referral_discount_used)
+    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.tierId}, ${plan.trafficGb}, ${plan.months}, ${plan.durationDays}, ${rubles}, ${stars}, ${plan.stars}, 'telegram_stars', ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
   try {
     await api("sendInvoice", {
       chat_id: chatId,
@@ -265,6 +281,7 @@ async function handle(update: any) {
         else if (q.data?.startsWith("traffic:")) { const [, tierId, trafficGb] = q.data.split(":"); await showPeriods(chatId, tierId, Number(trafficGb)); }
         else if (q.data?.startsWith("periods:")) { const [, tierId, trafficGb] = q.data.split(":"); await showPeriods(chatId, tierId, Number(trafficGb)); }
         else if (q.data?.startsWith("period:")) { const [, tierId, trafficGb, months] = q.data.split(":"); await showPaymentPreview(chatId, getDovaPlanKey(tierId, Number(trafficGb), Number(months))); }
+        else if (q.data?.startsWith("trial:")) await showTrialPreview(chatId, q.data.slice(6));
         else if (q.data?.startsWith("buy:")) await showPaymentPreview(chatId, q.data.slice(4));
         else if (q.data === "payment_unavailable" || q.data?.startsWith("pay:")) await send(chatId, "⏳ Оплата DOVA VPN временно не открыта. Сначала подключаем VPN-сервер и автоматическую выдачу доступа. Мы не будем принимать оплату до готовности услуги.", { reply_markup: inlineBack });
     else if (q.data === "account") await showCabinet(chatId, q.from.id, q.from.first_name || "");
