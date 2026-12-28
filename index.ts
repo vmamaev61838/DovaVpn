@@ -65,6 +65,10 @@ await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS promo_code TEXT`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS discount_percent INTEGER NOT NULL DEFAULT 0`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS referral_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS invitee_referral_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
+await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS tier_id TEXT`;
+await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS traffic_gb INTEGER`;
+await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS duration_months INTEGER`;
+await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'telegram_stars'`;
 await db`ALTER TABLE dova_referrals ADD COLUMN IF NOT EXISTS invitee_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
 const bannerUrl = Bun.env.DOVA_BANNER_URL || "https://d2jqrm6oza8nb6.cloudfront.net/datasets/3dd41085-8b1e-41c3-9f78-06a59edf246a.png";
 const startBannerEncoded = Array.from({ length: 5 }, (_, i) => Bun.env["DOVA_START_BANNER_" + String(i + 1).padStart(2, "0")] || "").join("");
@@ -211,8 +215,8 @@ async function createInvoice(chatId: number, userId: number, planKey: string) {
   const id = crypto.randomUUID();
   const payload = "dova:" + id;
   await db`INSERT INTO dova_orders
-    (id, telegram_user_id, chat_id, plan, rubles, stars, original_stars, invoice_payload, status, promo_code, discount_percent, referral_discount_used, invitee_referral_discount_used)
-    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.rubles}, ${stars}, ${plan.stars}, ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
+    (id, telegram_user_id, chat_id, plan, tier_id, traffic_gb, duration_months, rubles, stars, original_stars, payment_method, invoice_payload, status, promo_code, discount_percent, referral_discount_used, invitee_referral_discount_used)
+    VALUES (${id}, ${userId}, ${chatId}, ${planKey}, ${plan.tierId}, ${plan.trafficGb}, ${plan.months}, ${plan.rubles}, ${stars}, ${plan.stars}, 'telegram_stars', ${payload}, 'pending', ${promoCode}, ${discountPercent}, ${referralDiscountUsed}, ${inviteeReferralDiscountUsed})`;
   try {
     await api("sendInvoice", {
       chat_id: chatId,
@@ -248,8 +252,12 @@ async function handle(update: any) {
     if (!chatId) return;
     if (q.data === "home") await showCabinet(chatId, q.from.id, q.from.first_name || "");
     else if (q.data === "tariffs" || q.data === "topup") await showTariffs(chatId);
-    else if (q.data?.startsWith("buy:")) await showPaymentPreview(chatId, q.data.slice(4));
-    else if (q.data?.startsWith("pay:")) await createInvoice(chatId, q.from.id, q.data.slice(4));
+        else if (q.data?.startsWith("tier:")) await showTraffic(chatId, q.data.slice(5));
+        else if (q.data?.startsWith("traffic:")) { const [, tierId, trafficGb] = q.data.split(":"); await showPeriods(chatId, tierId, Number(trafficGb)); }
+        else if (q.data?.startsWith("periods:")) { const [, tierId, trafficGb] = q.data.split(":"); await showPeriods(chatId, tierId, Number(trafficGb)); }
+        else if (q.data?.startsWith("period:")) { const [, tierId, trafficGb, months] = q.data.split(":"); await showPaymentPreview(chatId, getDovaPlanKey(tierId, Number(trafficGb), Number(months))); }
+        else if (q.data?.startsWith("buy:")) await showPaymentPreview(chatId, q.data.slice(4));
+        else if (q.data === "payment_unavailable" || q.data?.startsWith("pay:")) await send(chatId, "⏳ Оплата DOVA VPN временно не открыта. Сначала подключаем VPN-сервер и автоматическую выдачу доступа. Мы не будем принимать оплату до готовности услуги.", { reply_markup: inlineBack });
     else if (q.data === "account") await showCabinet(chatId, q.from.id, q.from.first_name || "");
     else if (q.data === "support") await send(chatId, "🛟 <b>ТЕХПОДДЕРЖКА DOVA VPN</b>\n\nНапишите нам в Telegram: https://t.me/dova_support1", { parse_mode: "HTML", reply_markup: inlineBack });
     else if (q.data === "promo") await send(chatId, "🎁 <b>АКТИВАЦИЯ ПРОМОКОДА</b>\n\nОтправь следующим сообщением: <code>/promo ВАШ_ПРОМОКОД</code>\n\nСкидка — 10%. Каждый код действует один раз на пользователя. Промокод и реферальная скидка не суммируются.", { parse_mode: "HTML", reply_markup: inlineBack });
@@ -303,7 +311,7 @@ async function handle(update: any) {
         ON CONFLICT (telegram_user_id) DO UPDATE
         SET referral_discount_count = dova_users.referral_discount_count + 1`;
     }
-    await send(chatId, "⭐ <b>Оплата получена!</b>\n\nТариф: <b>" + plans[order.plan]?.label + "</b>\nСумма: <b>" + p.total_amount + " ⭐</b>\n\nПлатёж сохранён. Автоматическая выдача VPN-доступа будет включена после подключения VPN-сервера к системе подписок. Если нужна помощь: https://t.me/dova_support1", { parse_mode: "HTML", reply_markup: inlineBack });
+    await send(chatId, "⭐ <b>Оплата получена!</b>\n\nТариф: <b>" + (plans[order.plan]?.label || order.plan) + "</b>\nСумма: <b>" + p.total_amount + " ⭐</b>\n\nПлатёж сохранён. Автоматическая выдача VPN-доступа будет включена после подключения VPN-сервера к системе подписок. Если нужна помощь: https://t.me/dova_support1", { parse_mode: "HTML", reply_markup: inlineBack });
     return;
   }
   if (t.startsWith("/start")) {
