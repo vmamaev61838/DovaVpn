@@ -90,7 +90,7 @@ const api = async (method: string, body: Record<string, unknown> = {}) => {
 };
 if (token && webhookUrl && webhookSecret) {
   await api("setWebhook", { url: webhookUrl, secret_token: webhookSecret, allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
-  await api("setChatMenuButton", { menu_button: { type: "web_app", text: "DOVA", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=7" } } });
+  await api("setChatMenuButton", { menu_button: { type: "web_app", text: "DOVA", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=8" } } });
 }
 type DovaOrderPlan = { label: string; rubles: number; stars: number; tierId: string; trafficGb: number; months: number | null; durationDays: number | null; isTrial: boolean };
 const plans: Record<string, DovaOrderPlan> = Object.fromEntries([
@@ -183,7 +183,7 @@ async function showTraffic(chatId: number, tierId: string) {
 }
 async function showTrialPreview(chatId: number, tierId: string) {
   const trial = getDovaTrial(tierId); if (!trial) return showTariffs(chatId);
-  const caption = "🐉 <b>DOVA VPN · ПРОБНЫЙ ПЕРИОД</b>\n━━━━━━━━━━━━━━\n\n" + ({guard:"🛡️",jarl:"👑",dovahkiin:"🐉"} as Record<string,string>)[tierId] + " <b>" + trial.tier.name + "</b>\n\n⏳ Срок действия: <b>" + trial.durationDays + " дней</b>\n📦 Включено трафика: <b>" + trial.trafficGb + " ГБ на весь пробный период</b>\n💳 Стоимость: <b>" + trial.priceRub + " ₽</b>\n⭐ К оплате: <b>" + trial.stars + " Stars</b>\n\n<i>Пробный пакет действует один раз в течение 10 дней после активации. Оплата станет доступна после подключения VPN-сервера.</i>";
+  const caption = "🐉 <b>DOVA VPN · ПРОБНЫЙ ПЕРИОД</b>\n━━━━━━━━━━━━━━\n\n" + ({guard:"🛡️",jarl:"👑",dovahkiin:"🐉"} as Record<string,string>)[tierId] + " <b>" + trial.tier.name + "</b>\n\n⏳ Срок действия: <b>" + trial.durationDays + " дней</b>\n📦 Включено трафика: <b>" + trial.trafficGb + " ГБ на весь пробный период</b>\n💳 Стоимость: <b>" + trial.priceRub + " ₽</b>\n⭐ К оплате: <b>" + trial.stars + " Stars</b>\n\n<i>Срок отсчитывается с момента активации. Пакет не продлевается автоматически. Оплата станет доступна после подключения VPN-сервера.</i>";
   await sendPhotoOrText(chatId, bannerUrl, caption, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "⏳ Пробная оплата скоро появится", callback_data: "payment_unavailable" }], [{ text: "⬅️ К тарифу", callback_data: "tier:" + tierId }]] } });
 }
 async function showPeriods(chatId: number, tierId: string, trafficGb: number) {
