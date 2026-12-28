@@ -66,6 +66,7 @@ await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS referral_discount_used
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS invitee_referral_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
 await db`ALTER TABLE dova_referrals ADD COLUMN IF NOT EXISTS invitee_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
 const bannerUrl = Bun.env.DOVA_BANNER_URL || "https://d2jqrm6oza8nb6.cloudfront.net/datasets/3dd41085-8b1e-41c3-9f78-06a59edf246a.png";
+const startBannerEncoded = Array.from({ length: 5 }, (_, i) => Bun.env["DOVA_START_BANNER_" + String(i + 1).padStart(2, "0")] || "").join("");
 const api = async (method: string, body: Record<string, unknown> = {}) => {
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
@@ -116,9 +117,9 @@ const tariffKeyboard = {
 async function send(chatId: number, text: string, extra: Record<string, unknown> = {}) {
   return api("sendMessage", { chat_id: chatId, text, ...extra });
 }
-async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}) {
+async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}, encodedOverride?: string) {
   try {
-    const encodedBanner = Bun.env.DOVA_HOME_BANNER_AVIF;
+    const encodedBanner = encodedOverride || Bun.env.DOVA_HOME_BANNER_AVIF;
     let sourceBytes: Buffer;
     if (encodedBanner) {
       sourceBytes = Buffer.from(encodedBanner, "base64");
@@ -152,7 +153,7 @@ async function showCabinet(chatId: number, userId: number, firstName = "") {
   const result = await sendPhotoOrText(chatId, bannerUrl, caption, {
     parse_mode: "HTML",
     reply_markup: mainKeyboard
-  });
+  }, startBannerEncoded);
   const cleanup = await api("sendMessage", { chat_id: chatId, text: "\u2063", reply_markup: { remove_keyboard: true } });
   if (cleanup.result?.message_id) await api("deleteMessage", { chat_id: chatId, message_id: cleanup.result.message_id });
   const photos = result.result?.photo || [];
