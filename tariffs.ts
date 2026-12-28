@@ -65,3 +65,9 @@ export function getDovaTariff(tierId: string, trafficGb: number, months: number)
 export function getDovaPlanKey(tierId: string, trafficGb: number, months: number) {
   return `${tierId}:${trafficGb}:${months}`;
 }
+
+export function calculateDovaPrice(priceRub: number, discountPercent = 0) {
+  const discount = Math.min(100, Math.max(0, Math.trunc(discountPercent)));
+  const amount = Math.max(1, Math.round(priceRub * (100 - discount) / 100));
+  return { rubles: amount, stars: amount };
+}
