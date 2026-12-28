@@ -41,6 +41,7 @@ export const DOVA_TARIFFS: DovaTier[] = [
     trafficOptions: [
       { trafficGb: 250, pricesRub: { 1: 250, 3: 625, 6: 1125, 12: 2000 } },
       { trafficGb: 300, pricesRub: { 1: 300, 3: 750, 6: 1350, 12: 2400 } },
+      { trafficGb: 350, pricesRub: { 1: 350, 3: 875, 6: 1575, 12: 2800 } },
     ],
   },
   {
@@ -50,6 +51,7 @@ export const DOVA_TARIFFS: DovaTier[] = [
     trafficOptions: [
       { trafficGb: 500, pricesRub: { 1: 500, 3: 1250, 6: 2250, 12: 4000 } },
       { trafficGb: 650, pricesRub: { 1: 650, 3: 1625, 6: 2925, 12: 5200 } },
+      { trafficGb: 800, pricesRub: { 1: 800, 3: 2000, 6: 3600, 12: 6400 } },
     ],
   },
 ];
