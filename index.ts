@@ -1,4 +1,5 @@
 import { SQL } from "bun";
+import sharp from "sharp";
 const token = Bun.env.BOT_TOKEN;
 const webhookUrl = Bun.env.WEBHOOK_URL;
 const webhookSecret = Bun.env.WEBHOOK_SECRET;
@@ -117,7 +118,30 @@ async function send(chatId: number, text: string, extra: Record<string, unknown>
 }
 async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}) {
   try {
-    return await api("sendPhoto", { chat_id: chatId, photo, caption, ...extra });
+    const encodedBanner = Bun.env.DOVA_HOME_BANNER_AVIF;
+    let sourceBytes: Buffer;
+    if (encodedBanner) {
+      sourceBytes = Buffer.from(encodedBanner, "base64");
+    } else {
+      const sourceResponse = await fetch(photo);
+      if (!sourceResponse.ok) throw new Error("Banner source returned HTTP " + sourceResponse.status);
+      sourceBytes = Buffer.from(await sourceResponse.arrayBuffer());
+    }
+    const jpeg = await sharp(sourceBytes).jpeg({ quality: 88 }).toBuffer();
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    form.append("caption", caption);
+    for (const [key, value] of Object.entries(extra)) {
+      form.append(key, typeof value === "string" ? value : JSON.stringify(value));
+    }
+    form.append("photo", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "dova-banner.jpg");
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: "POST",
+      body: form
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(JSON.stringify(data));
+    return data;
   } catch (error) {
     console.error("Telegram sendPhoto failed; falling back to text message", error);
     return api("sendMessage", { chat_id: chatId, text: caption, ...extra });
