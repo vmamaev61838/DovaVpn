@@ -235,7 +235,7 @@ async function handle(update: any) {
       await send(chatId, "🔗 <b>РЕФЕРАЛЬНАЯ СИСТЕМА DOVA</b>\n\nТвоя персональная ссылка:\n<a href=\"" + link + "\">" + link + "</a>\n\nДруг получает скидку 10% на первую покупку. После его успешной оплаты тебе начисляется одна скидка 10% на следующую покупку.\n\nДоступных реферальных скидок: <b>" + count + "</b>\n\nНажми кнопку ниже или перешли ссылку другу. Бонус начисляется только после подтверждённой оплаты.", { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "🔗 Поделиться ссылкой", url: link }], [{ text: "⬅️ Назад", callback_data: "home" }]] } });
     }
     else if (q.data === "instruction") await send(chatId, "📖 <b>Инструкция DOVA VPN</b>\n\nПодробная инструкция по Happ и INCY появится после подключения VPN-сервера.", { parse_mode: "HTML", reply_markup: inlineBack });
-    else if (q.data === "app") await send(chatId, "🐉 <b>DOVA VPN · МИНИ-ПРИЛОЖЕНИЕ</b>\n\nОткрой личный кабинет DOVA:", { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "🚀 Открыть DOVA VPN", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=5" } }]] } });
+    else if (q.data === "app") await send(chatId, "🐉 <b>DOVA VPN · МИНИ-ПРИЛОЖЕНИЕ</b>\n\nОткрой личный кабинет DOVA:", { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "🚀 Открыть DOVA VPN", web_app: { url: "https://dova-vpn-bot-production.up.railway.app/app?v=6" } }]] } });
     return;
   }
   const msg = update.message;
