@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">DOVA VPN — Оплата</title><desc id="desc">Серебряный дракон на северном щите на фоне гор и северного сияния.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061421"/><stop offset=".52" stop-color="#102b3b"/><stop offset="1" stop-color="#08131d"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#55d8d1" stop-opacity=".7"/><stop offset="1" stop-color="#55d8d1" stop-opacity="0"/></radialGradient>
+ <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#37e0c3" stop-opacity="0"/><stop offset=".45" stop-color="#3adbc4" stop-opacity=".55"/><stop offset=".7" stop-color="#78b8ff" stop-opacity=".25"/><stop offset="1" stop-color="#37e0c3" stop-opacity="0"/></linearGradient>
+ <linearGradient id="mount" x2=".2" y2="1"><stop stop-color="#9ab2c0"/><stop offset=".25" stop-color="#405b6b"/><stop offset="1" stop-color="#0a1a27"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0f5f4"/><stop offset=".25" stop-color="#8eabb8"/><stop offset=".55" stop-color="#dce6e8"/><stop offset=".8" stop-color="#526d7c"/><stop offset="1" stop-color="#e4edef"/></linearGradient>
+ <linearGradient id="plaque" x2="0" y2="1"><stop stop-color="#304d60"/><stop offset=".5" stop-color="#122b3b"/><stop offset="1" stop-color="#081721"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#654b32"/><stop offset=".5" stop-color="#30251d"/><stop offset="1" stop-color="#171719"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="30"/></filter>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".65"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="stars" width="170" height="130" patternUnits="userSpaceOnUse"><circle cx="18" cy="21" r="2" fill="#d9f4f3" opacity=".55"/><circle cx="93" cy="71" r="1.5" fill="#fff" opacity=".45"/><circle cx="148" cy="33" r="1" fill="#fff" opacity=".65"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="600" fill="url(#stars)"/>
+<ellipse cx="760" cy="160" rx="720" ry="260" fill="url(#glow)" filter="url(#blur)"/>
+<path d="M0 235C260 20 430 55 610 210S970 360 1190 110 1470 5 1600 115V340C1360 230 1250 360 1050 300S690 130 500 290 160 360 0 310Z" fill="url(#aurora)" opacity=".8"/>
+<path d="M0 520 180 300 290 410 460 210 650 480 820 280 1010 470 1190 220 1400 430 1530 290 1600 380V900H0Z" fill="url(#mount)" opacity=".86"/>
+<path d="m120 377 60-77 57 78-36-24-20 8-17-12Zm260-86 80-81 85 115-47-35-32 10-35-14Zm375 88 65-99 82 114-44-30-32 11-27-12Zm350-49 83-110 97 136-54-43-35 15-37-19Zm325 31 88-71 82 101-48-31-31 10-35-12Z" fill="#d9e7e9" opacity=".68"/>
+<path d="M0 600Q210 470 410 610T800 585 1200 590 1600 540V900H0Z" fill="#081722"/>
+<path d="M0 690Q240 570 430 700T820 680 1200 690 1600 650V900H0Z" fill="#0b1c28"/>
+<g opacity=".8" fill="#07131c"><path d="m75 680 45-110 45 110h-25l33 70H66l34-70Z"/><path d="m1460 665 48-130 48 130h-27l36 76h-112l35-76Z"/><path d="m1320 705 34-90 36 90h-20l28 60h-86l28-60Z"/></g>
+<circle cx="1390" cy="165" r="68" fill="#d8e9f1" opacity=".9"/><circle cx="1390" cy="165" r="58" fill="#b9d1df" opacity=".55"/>
+<g filter="url(#shadow)" transform="translate(800 345)">
+ <path d="M0-310 238-225 240-35Q225 125 0 270-225 125-240-35v-190Z" fill="#07131d" stroke="url(#silver)" stroke-width="16"/>
+ <path d="M0-286 211-211v174Q195 108 0 240-195 108-211-37v-174Z" fill="#142b39" stroke="#7995a3" stroke-width="5"/>
+ <path d="M-170-40Q-115-190 20-204L80-270 105-210 177-188 132-143 175-92 103-84 75-22 25-63-25-10-49-76-125-61Z" fill="url(#silver)" stroke="#dce8e9" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M-105-125Q-38-164 34-139L89-173 75-117 132-91 70-76 42-22 5-64-33-36-38-91-105-125Z" fill="#2a4352" opacity=".85"/>
+ <path d="M-24-128 25-145 5-105 49-93 5-74-22-93Z" fill="#071722"/>
+ <path d="m-20-111 16 6m42-23 13 12" stroke="#65d9df" stroke-width="12" stroke-linecap="round" filter="url(#blur)"/>
+ <path d="M-20-111  -4-105m42-23 13 12" stroke="#c7ffff" stroke-width="7" stroke-linecap="round"/>
+ <path d="M-135-150-188-205-157-111M-80-186-104-247-38-195M110-174 166-220 143-137" fill="none" stroke="url(#silver)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M-120 10Q-38 78 54 20L100 67Q18 153-88 88Z" fill="url(#silver)" opacity=".88"/>
+ <path d="M-84 37-54 66-29 40 4 70 33 37 60 58" fill="none" stroke="#273d4a" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g filter="url(#shadow)">
+ <path d="M180 550 270 500H1330L1420 550 1370 685H230Z" fill="url(#wood)" stroke="#b6a17c" stroke-width="9"/>
+ <path d="M205 555 282 520H1318L1395 555 1350 660H250Z" fill="none" stroke="#d0bd93" stroke-width="3" opacity=".8"/>
+ <path d="M255 585H1345" stroke="#9e8059" stroke-width="2" opacity=".55"/>
+ <text x="800" y="630" text-anchor="middle" font-family="Georgia,serif" font-size="94" font-weight="bold" letter-spacing="9" fill="url(#silver)" stroke="#15232b" stroke-width="3">DOVA VPN</text>
+ <path d="M480 704 545 660H1055L1120 704 1055 788H545Z" fill="url(#plaque)" stroke="url(#silver)" stroke-width="8"/>
+ <path d="M515 704 558 675H1042L1085 704 1042 770H558Z" fill="none" stroke="#66899c" stroke-width="3"/>
+ <text x="800" y="752" text-anchor="middle" font-family="Georgia,serif" font-size="65" font-weight="bold" fill="#edf4f5" letter-spacing="3">ОПЛАТА</text>
+ <path d="M800 792 830 824 800 856 770 824Z" fill="#37d8df" stroke="#c5ffff" stroke-width="5"/>
+</g>
+<g fill="#eaf7fa" opacity=".7"><circle cx="110" cy="470" r="4"/><circle cx="1460" cy="470" r="3"/><circle cx="350" cy="180" r="2"/><circle cx="1180" cy="120" r="3"/><circle cx="1260" cy="790" r="2"/></g>
+</svg>
