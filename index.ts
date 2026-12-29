@@ -118,11 +118,13 @@ const inlineBack = { inline_keyboard: [[{ text: "⬅️ Назад", callback_da
 async function send(chatId: number, text: string, extra: Record<string, unknown> = {}) {
   return api("sendMessage", { chat_id: chatId, text, ...extra });
 }
-async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}, encodedOverride?: string) {
+async function sendPhotoOrText(chatId: number, photo: string, caption: string, extra: Record<string, unknown> = {}, encodedOverride?: string, localPaymentBanner = false) {
   try {
     const encodedBanner = encodedOverride || Bun.env.DOVA_HOME_BANNER_AVIF;
     let sourceBytes: Buffer;
-    if (encodedBanner) {
+    if (localPaymentBanner) {
+      sourceBytes = Buffer.from(await Bun.file(new URL("./assets/dova-payment-banner-v1.svg", import.meta.url)).arrayBuffer());
+    } else if (encodedBanner) {
       sourceBytes = Buffer.from(encodedBanner, "base64");
     } else {
       const sourceResponse = await fetch(photo);
@@ -200,7 +202,7 @@ async function showPaymentPreview(chatId: number, planKey: string) {
   const title = tariff.tier.name + " · " + tariff.trafficGb + " ГБ · " + DOVA_PERIODS.find((period) => period.months === tariff.months)?.label;
   const monthly = tariff.priceRub / tariff.months, saving = traffic.pricesRub[1] * tariff.months - tariff.priceRub;
   const caption = "🐉 <b>DOVA VPN</b>\n━━━━━━━━━━━━━━\n💎 <b>ВЫБРАННЫЙ ТАРИФ</b>\n\n⚔️ <b>" + title + "</b>\n\n📦 Трафик: <b>" + tariff.trafficGb + " ГБ каждый месяц</b>\n💳 Полная стоимость: <b>" + tariff.priceRub.toLocaleString("ru-RU") + " ₽</b>\n📅 В пересчёте на месяц: <b>" + monthly.toLocaleString("ru-RU",{maximumFractionDigits:2}) + " ₽</b>\n⭐ К оплате: <b>" + tariff.stars.toLocaleString("ru-RU") + " Stars</b>" + (saving > 0 ? "\n🎁 Экономия: <b>" + saving.toLocaleString("ru-RU") + " ₽</b>" : "") + "\n\n<i>1 ₽ = 1 Star. Оплата станет доступна после подключения VPN-сервера.</i>";
-  await sendPhotoOrText(chatId, bannerUrl, caption, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "⏳ Оплата скоро появится", callback_data: "payment_unavailable" }], [{ text: "⬅️ Изменить срок", callback_data: "periods:" + tierId + ":" + trafficGb }]] } });
+  await sendPhotoOrText(chatId, bannerUrl, caption, { parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "⏳ Оплата скоро появится", callback_data: "payment_unavailable" }], [{ text: "⬅️ Изменить срок", callback_data: "periods:" + tierId + ":" + trafficGb }]] } }, undefined, true);
 }
 async function createInvoice(chatId: number, userId: number, planKey: string) {
   const plan = plans[planKey];
