@@ -123,7 +123,7 @@ async function sendPhotoOrText(chatId: number, photo: string, caption: string, e
     const encodedBanner = encodedOverride || Bun.env.DOVA_HOME_BANNER_AVIF;
     let sourceBytes: Buffer;
     if (localPaymentBanner) {
-      sourceBytes = Buffer.from(await Bun.file(new URL("./assets/dova-payment-banner-v1.svg", import.meta.url)).arrayBuffer());
+      sourceBytes = Buffer.from(await Bun.file(new URL("./assets/dova-payment-banner-v3.jpg", import.meta.url)).arrayBuffer());
     } else if (encodedBanner) {
       sourceBytes = Buffer.from(encodedBanner, "base64");
     } else {
