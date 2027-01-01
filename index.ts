@@ -71,7 +71,7 @@ await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS duration_months INTEGE
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS duration_days INTEGER`;
 await db`ALTER TABLE dova_orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'telegram_stars'`;
 await db`ALTER TABLE dova_referrals ADD COLUMN IF NOT EXISTS invitee_discount_used BOOLEAN NOT NULL DEFAULT FALSE`;
-const bannerUrl = "https://raw.githubusercontent.com/vmamaev61838/DovaVpn/main/assets/dova-payment-banner-v2.jpg";
+const bannerUrl = "https://raw.githubusercontent.com/vmamaev61838/DovaVpn/main/assets/dova-payment-banner-v3.jpg";
 const startBannerEncoded = Array.from({ length: 5 }, (_, i) => Bun.env["DOVA_START_BANNER_" + String(i + 1).padStart(2, "0")] || "").join("");
 const api = async (method: string, body: Record<string, unknown> = {}) => {
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
